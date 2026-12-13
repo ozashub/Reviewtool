@@ -40,6 +40,14 @@ reviewtool review --all
 
 The all-files mode reads `.gitignore`, skips Git metadata and common dependency lockfiles, and includes TypeScript, JavaScript, JSON, HTML, CSS, and Markdown files. Reviewtool prints each finding's category, issue, suggestion, and any source URLs. If it finds no issues, it reports that no real errors or performance bottlenecks were found.
 
+To print the saved API key, run:
+
+```sh
+reviewtool key
+```
+
+The command prints the full key, so treat the terminal output as a secret.
+
 ## How it works
 
 Reviewtool gathers either the Git diff or the eligible project files, then sends that text to the OpenAI Responses API for review. The default model is `gpt-6.2-sol`. The review prompt asks for concrete defects, missing error handling, and measurable performance problems. It uses web search only when a finding depends on external behavior, such as a runtime, library, or API contract. Each finding includes primary-source URLs when it relies on external documentation. Code-only findings do not need citations.

@@ -14,7 +14,7 @@ export class AI {
   public static async init(): Promise<void> {
     if (this.client) return;
 
-    let apiKey = this.loadApiKey();
+    let apiKey = this.getApiKey();
 
     if (!apiKey) {
       console.log('OpenAI API key not found.');
@@ -38,7 +38,7 @@ export class AI {
     });
   }
 
-  private static loadApiKey(): string {
+  public static getApiKey(): string {
     if (!fs.existsSync(this.configPath)) return '';
     return fs.readFileSync(this.configPath, 'utf-8').trim();
   }
