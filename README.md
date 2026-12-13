@@ -13,7 +13,7 @@ Review the current Git changes or source files in a repository using OpenAI.
 After `reviewtool` has been published to npm, install it globally:
 
 ```sh
-npm install --global reviewtool
+npm install --global @ozas/reviewtool
 ```
 
 The `reviewtool` command will then be available in your terminal.
@@ -59,7 +59,7 @@ The diff review ignores whitespace-only changes and excludes dependency lockfile
 To install the latest published version:
 
 ```sh
-npm install --global reviewtool@latest
+npm install --global @ozas/reviewtool@latest
 ```
 
 Reviewtool can display a notice when a newer version is available, but it does not install updates automatically.
