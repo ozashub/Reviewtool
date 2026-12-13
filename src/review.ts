@@ -21,6 +21,19 @@ export class Review {
     return cleanJson;
   }
 
+  private static printFindings(findings: Findings['findings']): void {
+    for (const finding of findings) {
+      console.log(
+        `${finding.category}: ${finding.issue} at (${finding.functionName})`,
+      );
+      console.log(`Suggestion: ${finding.suggestion}`);
+      if (finding.sources.length > 0) {
+        console.log(`Sources: ${finding.sources.join(', ')}`);
+      }
+      console.log();
+    }
+  }
+
   public static async runDiff(): Promise<void> {
     const diff = Git.getDiff().trim();
 
@@ -48,12 +61,7 @@ export class Review {
       return;
     }
 
-    for (const finding of parsed.findings) {
-      console.log(
-        `${finding.category}: ${finding.issue} at (${finding.functionName})`,
-      );
-      console.log(`Suggestion: ${finding.suggestion}\n`);
-    }
+    this.printFindings(parsed.findings);
   }
 
   public static async runAllFiles(): Promise<void> {
@@ -115,11 +123,6 @@ export class Review {
       return;
     }
 
-    for (const finding of parsed.findings) {
-      console.log(
-        `${finding.category}: ${finding.issue} at (${finding.functionName})`,
-      );
-      console.log(`Suggestion: ${finding.suggestion}\n`);
-    }
+    this.printFindings(parsed.findings);
   }
 }

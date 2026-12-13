@@ -39,6 +39,7 @@ export class AI {
   }
 
   private static loadApiKey(): string {
+    if (!fs.existsSync(this.configPath)) return '';
     return fs.readFileSync(this.configPath, 'utf-8').trim();
   }
 
@@ -56,6 +57,7 @@ export class AI {
       model: this.aiModel,
       instructions,
       input: userPrompt,
+      tools: [{ type: 'web_search' }],
     });
 
     if (!response.output_text) {

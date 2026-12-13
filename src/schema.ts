@@ -13,7 +13,13 @@ export const outputJson = {
         'Only high-confidence, verified defects, missing error paths, and measurable performance bottlenecks. Empty array if none exist.',
       items: {
         type: 'object',
-        required: ['category', 'functionName', 'issue', 'suggestion'],
+        required: [
+          'category',
+          'functionName',
+          'issue',
+          'suggestion',
+          'sources',
+        ],
         additionalProperties: false,
         properties: {
           category: {
@@ -33,6 +39,15 @@ export const outputJson = {
             type: 'string',
             description:
               'Minimal, actionable fix written in plain prose—NO code blocks—strictly matching the developer style.',
+          },
+          sources: {
+            type: 'array',
+            description:
+              'Primary-source URLs supporting external claims; empty for findings supported by code alone.',
+            items: {
+              type: 'string',
+              format: 'uri',
+            },
           },
         },
       },

@@ -1,5 +1,9 @@
+#!/usr/bin/env node
+
 import { Command } from 'commander';
 import { Review } from './review.js';
+import updateNotifier from 'update-notifier';
+import packageJson from '../package.json' with { type: 'json' };
 
 const program = new Command();
 
@@ -22,4 +26,5 @@ program
     return Review.runDiff();
   });
 
+updateNotifier({ pkg: packageJson }).notify();
 program.parse();

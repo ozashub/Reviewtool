@@ -11,5 +11,6 @@ export interface Findings {
     functionName: string;
     issue: string;
     suggestion: string;
+    sources: string[];
   }[];
 }
