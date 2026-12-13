@@ -1,9 +1,9 @@
 {
-  "name": "reviewtool",
+  "name": "@ozas/reviewtool",
   "version": "1.0.0",
   "type": "module",
   "bin": {
-    "reviewtool": "./dist/main.js"
+    "reviewtool": "dist/main.js"
   },
   "files": [
     "dist"
