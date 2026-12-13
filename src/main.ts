@@ -1,5 +1,5 @@
 import { Command } from 'commander';
-import { Audit } from './review.js';
+import { Review } from './review.js';
 
 const program = new Command();
 
@@ -10,7 +10,16 @@ program
 
 program
   .command('review')
-  .description('Review current local git diff changes')
-  .action(Audit.run);
+  .description('Review current local git diff changes, or all project files')
+  .option(
+    '-a, --all',
+    'Review all files in the repository instead of just the git diff',
+  )
+  .action((options: { all?: boolean }) => {
+    if (options.all) {
+      return Review.runAllFiles();
+    }
+    return Review.runDiff();
+  });
 
 program.parse();
