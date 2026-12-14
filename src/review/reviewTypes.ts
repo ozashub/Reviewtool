@@ -21,10 +21,6 @@ export interface Findings {
     };
     issue: string;
     suggestion: string;
-    codeExample?: {
-      before: string;
-      after: string;
-    };
     sources: string[];
   }[];
 }

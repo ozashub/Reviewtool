@@ -27,18 +27,11 @@ program
     '-a, --all',
     'Review all files in the repository instead of just the git diff',
   )
-  .option('--no-code-suggestion', 'Keep prose fixes but omit code examples')
-  .action((options: { all?: boolean; codeSuggestion?: boolean }) => {
-    if (!process.stdin.isTTY || !process.stdout.isTTY) {
-      console.log('Review requires an interactive terminal.');
-      process.exitCode = 1;
-      return;
-    }
-
+  .action((options: { all?: boolean }) => {
     if (options.all) {
-      return Review.runAllFiles(options.codeSuggestion);
+      return Review.runAllFiles();
     }
-    return Review.runDiff(options.codeSuggestion);
+    return Review.runDiff();
   });
 
 updateNotifier({ pkg: packageJson }).notify();

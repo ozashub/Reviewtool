@@ -70,25 +70,6 @@ export const outputJson = {
             description:
               'Minimal, actionable fix written in plain prose—NO code blocks—strictly matching the developer style.',
           },
-          codeExample: {
-            type: 'object',
-            description:
-              'Include for concrete code changes when the supplied source contains the affected lines. Omit only for prose-only fixes or insufficient source context.',
-            required: ['before', 'after'],
-            additionalProperties: false,
-            properties: {
-              before: {
-                type: 'string',
-                description:
-                  'Required for concrete code changes when the supplied source contains the affected lines. Copy the minimal relevant code without diff markers or line labels. Include surrounding imports only when needed to show their placement.',
-              },
-              after: {
-                type: 'string',
-                description:
-                  "The smallest source-grounded code change that fixes the issue and matches the file's code, module, and import conventions. Keep new imports at module scope.",
-              },
-            },
-          },
           sources: {
             type: 'array',
             description:

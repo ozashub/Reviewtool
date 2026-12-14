@@ -1,5 +1,5 @@
 import { AI } from '../ai/openAI.js';
-import { codeAuditInstructions, getCodeAuditPrompt } from './prompt.js';
+import { codeAuditInstructions, codeAuditPrompt } from './prompt.js';
 import { Git } from './git.js';
 import type { Findings } from './reviewTypes.js';
 import { Renderer } from './render.js';
@@ -23,7 +23,7 @@ export class Review {
     return cleanJson;
   }
 
-  public static async runDiff(codeSuggestions = true): Promise<void> {
+  public static async runDiff(): Promise<void> {
     const diff = Git.getDiff().trim();
 
     if (!diff) {
@@ -31,7 +31,7 @@ export class Review {
       return;
     }
 
-    const userPrompt = `${getCodeAuditPrompt(codeSuggestions)}\n\n# GIT DIFF TO AUDIT\n\n${diff}`;
+    const userPrompt = `${codeAuditPrompt}\n\n# GIT DIFF TO AUDIT\n\n${diff}`;
 
     console.log(`Sending git diff to: ${AI.aiModel}`);
     const result = await AI.prompt(userPrompt, codeAuditInstructions);
@@ -52,10 +52,10 @@ export class Review {
       return;
     }
 
-    await Renderer.printFindings(parsed.findings, result.usage);
+    Renderer.printFindings(parsed.findings, result.usage);
   }
 
-  public static async runAllFiles(codeSuggestions = true): Promise<void> {
+  public static async runAllFiles(): Promise<void> {
     function fixSlashes(paths: string[]): string[] {
       return paths.map((p) => p.replaceAll('\\', '/'));
     }
@@ -101,7 +101,7 @@ export class Review {
       })
       .join('\n');
 
-    const userPrompt = `${getCodeAuditPrompt(codeSuggestions)}\n\n# PROJECT FILES TO AUDIT\n${allFilesText}`;
+    const userPrompt = `${codeAuditPrompt}\n\n# PROJECT FILES TO AUDIT\n${allFilesText}`;
 
     console.log(`Sending ${files.length} files to ${AI.aiModel}...`);
 
@@ -115,6 +115,6 @@ export class Review {
       return;
     }
 
-    await Renderer.printFindings(parsed.findings, result.usage);
+    Renderer.printFindings(parsed.findings, result.usage);
   }
 }
