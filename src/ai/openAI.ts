@@ -3,7 +3,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import readline from 'node:readline/promises';
+import { performance } from 'node:perf_hooks';
 import { stdin as input, stdout as output } from 'node:process';
+import { Usage } from './usage.js';
+import type { UsageSummary } from './usageTypes.js';
 
 export class AI {
   private static client: OpenAI;
@@ -52,9 +55,18 @@ export class AI {
   public static async prompt(
     userPrompt: string,
     instructions?: string,
-  ): Promise<string> {
+  ): Promise<{ text: string; usage: UsageSummary }> {
+    const startedAt = performance.now();
+    const pricingPromise = Usage.getPricingMarkdown().then(
+      undefined,
+      (error: unknown) => {
+        console.log('Cost estimate unavailable:', error);
+        return undefined;
+      },
+    );
     const response = await this.client.responses.create({
       model: this.aiModel,
+      reasoning: { effort: 'high' },
       instructions,
       input: userPrompt,
       tools: [{ type: 'web_search' }],
@@ -64,7 +76,41 @@ export class AI {
       console.log('ERROR: AI response missing output_text');
     }
 
-    return response.output_text;
+    const usage = response.usage;
+    const webSearchCalls = response.output.filter(
+      (item) => item.type === 'web_search_call' && item.action.type === 'search',
+    ).length;
+    const pricing = await pricingPromise;
+    let estimatedCostUsd: number | undefined;
+
+    if (usage && pricing) {
+      estimatedCostUsd = Usage.estimateApiCost(
+        response.model,
+        {
+          inputTokens: usage.input_tokens,
+          outputTokens: usage.output_tokens,
+          cachedInputTokens: usage.input_tokens_details.cached_tokens,
+          cacheWriteTokens: usage.input_tokens_details.cache_write_tokens,
+          cacheWrite30mTokens:
+            usage.input_tokens_details.cache_write_tokens_details
+              ?.ttl_30m_tokens ?? 0,
+          cacheWrite12hTokens:
+            usage.input_tokens_details.cache_write_tokens_details
+              ?.ttl_12h_tokens ?? 0,
+          webSearchCalls,
+        },
+        pricing,
+      );
+    }
+
+    return {
+      text: response.output_text,
+      usage: {
+        totalTokens: usage?.total_tokens,
+        durationMs: performance.now() - startedAt,
+        ...(estimatedCostUsd === undefined ? {} : { estimatedCostUsd }),
+      },
+    };
   }
 }
 

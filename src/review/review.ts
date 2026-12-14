@@ -1,7 +1,9 @@
-import { AI } from './openAI.js';
-import { codeAuditInstructions, codeAuditPrompt } from './prompt.js';
+import { AI } from '../ai/openAI.js';
+import { codeAuditInstructions, getCodeAuditPrompt } from './prompt.js';
 import { Git } from './git.js';
 import type { Findings } from './reviewTypes.js';
+import { Renderer } from './render.js';
+import { codingExtensions } from './codingExtensions.js';
 import ignore from 'ignore';
 import fs from 'fs';
 import path from 'node:path';
@@ -21,20 +23,7 @@ export class Review {
     return cleanJson;
   }
 
-  private static printFindings(findings: Findings['findings']): void {
-    for (const finding of findings) {
-      console.log(
-        `${finding.category}: ${finding.issue} at (${finding.functionName})`,
-      );
-      console.log(`Suggestion: ${finding.suggestion}`);
-      if (finding.sources.length > 0) {
-        console.log(`Sources: ${finding.sources.join(', ')}`);
-      }
-      console.log();
-    }
-  }
-
-  public static async runDiff(): Promise<void> {
+  public static async runDiff(codeSuggestions = true): Promise<void> {
     const diff = Git.getDiff().trim();
 
     if (!diff) {
@@ -42,29 +31,31 @@ export class Review {
       return;
     }
 
-    const userPrompt = `${codeAuditPrompt}\n\n# GIT DIFF TO AUDIT\n\n${diff}`;
+    const userPrompt = `${getCodeAuditPrompt(codeSuggestions)}\n\n# GIT DIFF TO AUDIT\n\n${diff}`;
 
     console.log(`Sending git diff to: ${AI.aiModel}`);
-    const output = await AI.prompt(userPrompt, codeAuditInstructions);
+    const result = await AI.prompt(userPrompt, codeAuditInstructions);
 
-    if (!output) {
+    if (!result.text) {
       console.log('Output missing; Function CodeAudit.run');
+      Renderer.printUsage(result.usage);
       return;
     }
 
-    const cleanJson = this.cleanAndReviewJson(output)!;
+    const cleanJson = this.cleanAndReviewJson(result.text)!;
 
     const parsed = JSON.parse(cleanJson) as Findings;
 
     if (!parsed.findings || parsed.findings.length === 0) {
       console.log('No real errors or performance bottlenecks found.');
+      Renderer.printUsage(result.usage);
       return;
     }
 
-    this.printFindings(parsed.findings);
+    await Renderer.printFindings(parsed.findings, result.usage);
   }
 
-  public static async runAllFiles(): Promise<void> {
+  public static async runAllFiles(codeSuggestions = true): Promise<void> {
     function fixSlashes(paths: string[]): string[] {
       return paths.map((p) => p.replaceAll('\\', '/'));
     }
@@ -74,17 +65,6 @@ export class Review {
     const ig = ignore();
     ig.add(['.git', 'package-lock.json', 'yarn.lock', 'pnpm-lock.yaml']);
     ig.add(fs.readFileSync('.gitignore', 'utf-8'));
-
-    const allowedExtensions = [
-      '.ts',
-      '.tsx',
-      '.js',
-      '.jsx',
-      '.json',
-      '.html',
-      '.css',
-      '.md',
-    ];
 
     const allFiles: string[] = fs.readdirSync('.', {
       recursive: true,
@@ -96,7 +76,7 @@ export class Review {
       .filter(
         (item) =>
           fs.statSync(item).isFile() &&
-          allowedExtensions.includes(path.extname(item).toLowerCase()),
+          codingExtensions.includes(path.extname(item).toLowerCase()),
       );
 
     if (files.length === 0) {
@@ -105,24 +85,36 @@ export class Review {
     }
 
     const allFilesText = files
-      .map(
-        (file) => `\n--- FILE: ${file} ---\n${fs.readFileSync(file, 'utf-8')}`,
-      )
+      .map((file) => {
+        const content = fs.readFileSync(file, 'utf-8');
+        const lines = content.split(/\r\n|\n|\r/);
+
+        if (content.endsWith('\n') || content.endsWith('\r')) {
+          lines.pop();
+        }
+
+        const numberedLines = lines
+          .map((line, index) => `${index + 1} | ${line}`)
+          .join('\n');
+
+        return `\n--- FILE: ${file} ---\n${numberedLines}`;
+      })
       .join('\n');
 
-    const userPrompt = `${codeAuditPrompt}\n\n# PROJECT FILES TO AUDIT\n${allFilesText}`;
+    const userPrompt = `${getCodeAuditPrompt(codeSuggestions)}\n\n# PROJECT FILES TO AUDIT\n${allFilesText}`;
 
-    console.log(`Sending ${files.length} to ${AI.aiModel}...`);
+    console.log(`Sending ${files.length} files to ${AI.aiModel}...`);
 
-    const output = await AI.prompt(userPrompt, codeAuditInstructions);
-    const cleanJson = this.cleanAndReviewJson(output)!;
+    const result = await AI.prompt(userPrompt, codeAuditInstructions);
+    const cleanJson = this.cleanAndReviewJson(result.text)!;
     const parsed = JSON.parse(cleanJson) as Findings;
 
     if (!parsed.findings || parsed.findings.length === 0) {
       console.log('No real errors or performance bottlenecks found.');
+      Renderer.printUsage(result.usage);
       return;
     }
 
-    this.printFindings(parsed.findings);
+    await Renderer.printFindings(parsed.findings, result.usage);
   }
 }

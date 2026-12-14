@@ -1,6 +1,6 @@
 {
   "name": "@ozas/reviewtool",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "bin": {
     "reviewtool": "dist/main.js"
@@ -11,16 +11,22 @@
   "scripts": {
     "dev": "tsx src/main.ts",
     "build": "tsc",
+    "test": "npm run build && node --test tests/review-cli.test.mjs",
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
+    "cli-highlight": "2.1.11",
     "commander": "^14.0.0",
     "ignore": "^7.0.17",
     "openai": "^7.74.0",
+    "picocolors": "^1.1.1",
+    "terminal-columns": "^2.0.0",
+    "terminal-kit": "3.1.4",
     "update-notifier": "^7.3.1"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "@types/terminal-kit": "2.5.7",
     "@types/update-notifier": "^6.0.9",
     "typescript": "^5.0.0"
   }

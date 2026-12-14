@@ -1,5 +1,7 @@
 # reviewtool
 
+- Used AI for the terminal rendering (render.ts) and usage estimating (usage.ts/usageTypes.ts).
+
 Review the current Git changes or source files in a repository using OpenAI.
 
 ## Requirements
@@ -38,7 +40,9 @@ This reviews the changes compared with `HEAD`. To review eligible files througho
 reviewtool review --all
 ```
 
-The all-files mode reads `.gitignore`, skips Git metadata and common dependency lockfiles, and includes TypeScript, JavaScript, JSON, HTML, CSS, and Markdown files. Reviewtool prints each finding's category, issue, suggestion, and any source URLs. If it finds no issues, it reports that no real errors or performance bottlenecks were found.
+The all-files mode reads `.gitignore`, skips Git metadata and common dependency lockfiles, and includes source files for TypeScript, JavaScript, C/C++, C#, Java, Python, Go, Rust, and many other languages. It also includes common configuration and markup files such as JSON, YAML, HTML, CSS, and Markdown. Reviewtool prints findings in a table with severity, category, function, file and line location, issue, fix, and numbered source references. File locations and source URLs are bright blue and underlined. Findings with code examples have an interactive `View code change suggestion` menu item. Select one with the keyboard or mouse to open a centered, scrollable Before/After view. The panes sit side by side on wide terminals and stack on narrow ones. Known languages use syntax colors; unknown languages remain plain text. Press Escape or select the X button to close the view. Run `reviewtool review --no-code-suggestion` to keep prose fixes but omit code examples. Review commands require an interactive terminal. Full source URLs appear in a separate section below the table. High marks a risk of data exposure or major impact; Medium marks a workflow failure or wrong result; Low marks limited impact. The table adapts to the terminal width, and severity labels remain readable when color is unavailable. If it finds no issues, it reports that no real errors or performance bottlenecks were found.
+
+Review summaries show total tokens, estimated API cost, and elapsed time below the sources. Elapsed time covers the model request and pricing lookup. Reviewtool fetches OpenAI's current Standard pricing table and estimates cost for the model returned by the Responses API, including cached input and web-search calls. OpenAI does not return a per-response dollar charge, so the estimate may differ from the final bill. If the pricing page is unavailable or has no matching rate, Reviewtool still reports tokens and elapsed time but omits the cost. See [OpenAI API pricing](https://developers.openai.com/api/docs/pricing/).
 
 To print the saved API key, run:
 
