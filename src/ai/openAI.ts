@@ -66,7 +66,7 @@ export class AI {
     );
     const response = await this.client.responses.create({
       model: this.aiModel,
-      reasoning: { effort: 'high' },
+      reasoning: { effort: 'medium' },
       instructions,
       input: userPrompt,
       tools: [{ type: 'web_search' }],
