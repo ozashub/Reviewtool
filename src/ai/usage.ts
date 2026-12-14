@@ -95,7 +95,7 @@ export class Usage {
       }
     }
 
-    if (short.input === undefined || short.output === undefined) {
+    if (!short.input || !short.output) {
       return undefined;
     }
 
