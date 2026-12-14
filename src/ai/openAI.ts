@@ -12,6 +12,10 @@ export class AI {
   private static client: OpenAI;
   private static configPath = path.join(os.homedir(), '.reviewtool-key');
 
+  private static proxyUrl =
+    process.env.REVIEWTOOL_PROXY_URL ??
+    'https://reviewtool-proxy.sunlife453.workers.dev';
+
   public static aiModel = 'gpt-6.2-sol';
 
   public static async init(): Promise<void> {
@@ -21,9 +25,7 @@ export class AI {
 
     if (!apiKey) {
       console.log('OpenAI API key not found.');
-      const rl = readline.createInterface({ input, output });
-      apiKey = (await rl.question('Please enter your OpenAI API key: ')).trim();
-      rl.close();
+      apiKey = await this.ask('Please enter your OpenAI API key: ');
 
       if (!apiKey) {
         console.error('No API key entered. Exiting.');
@@ -41,6 +43,13 @@ export class AI {
     });
   }
 
+  private static async ask(question: string): Promise<string> {
+    const rl = readline.createInterface({ input, output });
+    const answer = await rl.question(question);
+    rl.close();
+    return answer.trim();
+  }
+
   public static getApiKey(): string {
     if (!fs.existsSync(this.configPath)) return '';
     return fs.readFileSync(this.configPath, 'utf-8').trim();
@@ -52,25 +61,78 @@ export class AI {
     });
   }
 
+  // The key travels in every request, so only https:// is accepted.
+  private static proxyBase(): string {
+    if (
+      !URL.canParse(this.proxyUrl) ||
+      new URL(this.proxyUrl).protocol !== 'https:'
+    ) {
+      console.error(
+        'REVIEWTOOL_PROXY_URL must be an https:// address.',
+      );
+      process.exit(1);
+    }
+
+    return this.proxyUrl.replace(/\/+$/, '');
+  }
+
+  private static isConnectionReset(error: unknown): boolean {
+    while (error instanceof Error) {
+      if ('code' in error && error.code === 'ECONNRESET') return true;
+      error = error.cause;
+    }
+
+    return false;
+  }
+
   public static async prompt(
     userPrompt: string,
     instructions?: string,
+    proxy = false,
   ): Promise<{ text: string; usage: UsageSummary }> {
+    try {
+      return await this.send(userPrompt, instructions, proxy);
+    } catch (error) {
+      if (proxy || !this.isConnectionReset(error)) {
+        throw error;
+      }
+
+      const answer = await this.ask(
+        'Connection to OpenAI was reset. Retry through the proxy? Whoever runs it can read your API key and code. (y/N) ',
+      );
+
+      if (answer.toLowerCase() !== 'y') throw error;
+
+      return this.send(userPrompt, instructions, true);
+    }
+  }
+
+  private static async send(
+    userPrompt: string,
+    instructions: string | undefined,
+    proxy: boolean,
+  ): Promise<{ text: string; usage: UsageSummary }> {
+    const base = proxy ? this.proxyBase() : undefined;
+    const client = base
+      ? this.client.withOptions({ baseURL: `${base}/v1` })
+      : this.client;
     const startedAt = performance.now();
-    const pricingPromise = Usage.getPricingMarkdown().then(
-      undefined,
-      (error: unknown) => {
-        console.log('Cost estimate unavailable:', error);
-        return undefined;
-      },
-    );
-    const response = await this.client.responses.create({
-      model: this.aiModel,
-      reasoning: { effort: 'medium' },
-      instructions,
-      input: userPrompt,
-      tools: [{ type: 'web_search' }],
+    const pricingPromise = Usage.getPricingMarkdown(
+      base && `${base}/pricing.md`,
+    ).catch(() => {
+      console.log('Cost estimate unavailable: pricing page unreachable.');
+      return undefined;
     });
+    // Streamed because Cloudflare drops a request that stays silent too long.
+    const response = await client.responses
+      .stream({
+        model: this.aiModel,
+        reasoning: { effort: 'medium' },
+        instructions,
+        input: userPrompt,
+        tools: [{ type: 'web_search' }],
+      })
+      .finalResponse();
 
     if (!response.output_text) {
       console.log('ERROR: AI response missing output_text');
@@ -78,7 +140,8 @@ export class AI {
 
     const usage = response.usage;
     const webSearchCalls = response.output.filter(
-      (item) => item.type === 'web_search_call' && item.action.type === 'search',
+      (item) =>
+        item.type === 'web_search_call' && item.action.type === 'search',
     ).length;
     const pricing = await pricingPromise;
     let estimatedCostUsd: number | undefined;

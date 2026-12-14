@@ -5,8 +5,10 @@ export class Usage {
     'https://developers.openai.com/api/docs/pricing.md';
   private static readonly tokensPerMillion = 1_000_000;
 
-  public static async getPricingMarkdown(): Promise<string | undefined> {
-    const response = await fetch(this.pricingUrl);
+  public static async getPricingMarkdown(
+    url = this.pricingUrl,
+  ): Promise<string | undefined> {
+    const response = await fetch(url);
 
     if (!response.ok) {
       console.log(

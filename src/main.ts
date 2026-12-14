@@ -27,14 +27,15 @@ program
     '-a, --all',
     'Review all files in the repository instead of just the git diff',
   )
-  .action((paths: string[], options: { all?: boolean }) => {
+  .option('--proxy', 'Send through a proxy, for networks that block OpenAI')
+  .action((paths: string[], options: { all?: boolean; proxy?: boolean }) => {
     if (paths.length) {
-      return Review.runFiles(paths);
+      return Review.runFiles(paths, options.proxy);
     }
     if (options.all) {
-      return Review.runFiles();
+      return Review.runFiles(['.'], options.proxy);
     }
-    return Review.runDiff();
+    return Review.runDiff(options.proxy);
   });
 
 updateNotifier({ pkg: packageJson }).notify();

@@ -23,7 +23,7 @@ export class Review {
     return cleanJson;
   }
 
-  public static async runDiff(): Promise<void> {
+  public static async runDiff(proxy?: boolean): Promise<void> {
     const diff = Git.getDiff().trim();
 
     if (!diff) {
@@ -34,7 +34,7 @@ export class Review {
     const userPrompt = `${codeAuditPrompt}\n\n# GIT DIFF TO AUDIT\n\n${diff}`;
 
     console.log(`Sending git diff to: ${AI.aiModel}`);
-    const result = await AI.prompt(userPrompt, codeAuditInstructions);
+    const result = await AI.prompt(userPrompt, codeAuditInstructions, proxy);
 
     if (!result.text) {
       console.log('Output missing; Function CodeAudit.run');
@@ -55,7 +55,10 @@ export class Review {
     Renderer.printFindings(parsed.findings, result.usage);
   }
 
-  public static async runFiles(paths: string[] = ['.']): Promise<void> {
+  public static async runFiles(
+    paths: string[] = ['.'],
+    proxy?: boolean,
+  ): Promise<void> {
     function fixSlashes(paths: string[]): string[] {
       // required for windows
       return paths.map((p) => p.replaceAll('\\', '/'));
@@ -110,7 +113,7 @@ export class Review {
 
     console.log(`Sending ${files.length} files to ${AI.aiModel}...`);
 
-    const result = await AI.prompt(userPrompt, codeAuditInstructions);
+    const result = await AI.prompt(userPrompt, codeAuditInstructions, proxy);
     const cleanJson = this.cleanAndReviewJson(result.text)!;
     const parsed = JSON.parse(cleanJson) as Findings;
 
