@@ -21,15 +21,18 @@ program
   });
 
 program
-  .command('review')
-  .description('Review current local git diff changes, or all project files')
+  .command('review [paths...]')
+  .description('Review the git diff, given files or folders, or all files')
   .option(
     '-a, --all',
     'Review all files in the repository instead of just the git diff',
   )
-  .action((options: { all?: boolean }) => {
+  .action((paths: string[], options: { all?: boolean }) => {
+    if (paths.length) {
+      return Review.runFiles(paths);
+    }
     if (options.all) {
-      return Review.runAllFiles();
+      return Review.runFiles();
     }
     return Review.runDiff();
   });

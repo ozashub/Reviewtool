@@ -55,8 +55,8 @@ export class Review {
     Renderer.printFindings(parsed.findings, result.usage);
   }
 
-  public static async runAllFiles(): Promise<void> {
-    function fixSlashes(paths: string[]): string[] {
+  public static async runFiles(paths: string[] = ['.']): Promise<void> {
+    function fixSlashes(paths: string[]): string[] { // required for windows
       return paths.map((p) => p.replaceAll('\\', '/'));
     }
 
@@ -66,9 +66,13 @@ export class Review {
     ig.add(['.git', 'package-lock.json', 'yarn.lock', 'pnpm-lock.yaml']);
     ig.add(fs.readFileSync('.gitignore', 'utf-8'));
 
-    const allFiles: string[] = fs.readdirSync('.', {
-      recursive: true,
-      encoding: 'utf-8',
+    const allFiles: string[] = paths.flatMap((target) => {
+      const root = path.relative('.', target); // ignore() rejects ./ and absolute paths
+      if (fs.statSync(target).isFile()) return [root];
+
+      return fs
+        .readdirSync(target, { recursive: true, encoding: 'utf-8' })
+        .map((file) => path.join(root, file));
     });
 
     const files = ig
